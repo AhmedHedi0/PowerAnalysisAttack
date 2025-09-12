@@ -3,7 +3,7 @@
 This document explains, in short, what each code file in this project is for.
 
 ---
-## capture.py
+## src/py/capture.py
 
 This Python script provides functions to capture and store traces using the CW305 target and the CW1173 capture board. The FPGA on the CW305 is not programmed with a bitstream through this script, and must be programmed beforehand.
 
@@ -18,7 +18,7 @@ The dataclass `TraceExt` contains the captured traces through the fields:
 
 The function `capture_trace` is the brain of the module, controlling the capture process. It uses the `DutIOPattern` implementation to provide inputs to the DUT, triggers the DUT, retrieves and optionally checks the results. Finally, it returns a single trace as a `TraceExt` object.
 
-## lock_fpga.py
+## src/py/lock_fpga.py
 
 This Python script provides a simple mechanism for managing access to an FPGA device in a multi-user environment. It uses a lock file in `/tmp/fpga_lock.json` to indicate that the FPGA is currently in use. The lock includes the username of the person who created it, the time it was created, and an estimated end time (in hours).
 
@@ -46,7 +46,7 @@ This lightweight system relies on mutual trust and consideration between users.
 
 
 
-## `attack_on_precaptured_traces.ipynb`
+## `src/py/attack_on_precaptured_traces.ipynb`
 
 This notebook analyzes **pre-existing ChipWhisperer traces** (no new capture is performed). It loads previously saved `.npy` arrays—typically plaintexts, ciphertexts, key(s), and traces—and runs a basic side‑channel analysis workflow on them. Use this to perform the analysis pipeline offline without connecting hardware.
 
@@ -68,7 +68,7 @@ This notebook analyzes **pre-existing ChipWhisperer traces** (no new capture is 
 
 ---
 
-## `attack_on_external_scope_traces.ipynb`
+## `src/py/attack_on_external_scope_traces.ipynb`
 
 This notebook performs **side‑channel analysis on traces recorded with an external oscilloscope** (Rigol MSO series). It emphasizes **trace quality assessment** and a **CPA** path.
 
@@ -89,7 +89,7 @@ This notebook performs **side‑channel analysis on traces recorded with an exte
 
 ---
 
-## `attack_on_CW_traces.ipynb`
+## `src/py/attack_on_CW_traces.ipynb`
 
 This notebook uses the **ChipWhisperer analysis stack** to process a local trace set and run **CPA**. It mirrors the external‑scope flow but relies on ChipWhisperer’s analyzer utilities.
 
@@ -110,7 +110,7 @@ This notebook uses the **ChipWhisperer analysis stack** to process a local trace
 
 ---
 
-## `analysis.ipynb`
+## `src/py/analysis.ipynb`
 
 This notebook hosts the **core analysis classes** reusable across experiments. It provides high‑level APIs for **SNR/NSR calculation, leakage window detection, CPA/DPA attacks, plotting**, and (for AES) **key schedule helpers**.
 
