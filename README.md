@@ -1,9 +1,41 @@
-# README
+# Power Analysis Attack on AES-128 (FPGA)
 
-This document explains, in short, what each code file in this project is for.
+A Python framework for power side-channel analysis of an AES-128 hardware implementation, built
+in the Advanced Security Lab at Universität Passau (2025). It captures power traces from an AES
+core running on an FPGA, measures trace quality, and recovers the secret key with correlation
+power analysis (CPA).
 
----
-## src/py/capture.py
+## Result
+
+With 2,000 traces, CPA recovered all 16 bytes of the AES-128 key, and reversing the key schedule
+gave back the original base key. This worked both on traces captured with the ChipWhisperer board
+(`attack_on_CW_traces.ipynb`) and on traces recorded with an external Rigol MSO5074 oscilloscope
+(`attack_on_external_scope_traces.ipynb`). The notebooks keep their outputs, so the results are
+visible without running anything.
+
+## Setup
+
+- **Target:** ChipWhisperer CW305 board (Artix-7 FPGA) running an AES-128 core written in Verilog
+  (`src/hdl/`), with the bitstream in `out/cw305.bit`.
+- **Capture:** ChipWhisperer CW1173 (Lite) capture board, or an external Rigol MSO5074 oscilloscope.
+- **Analysis:** Python with NumPy and the ChipWhisperer analysis tools: SNR and noise-to-signal
+  ratio to judge trace quality, leakage-window detection, CPA and DPA per key byte, and AES key
+  schedule reversal.
+
+## Run the analysis without hardware
+
+The captured traces are in `src/py/data/`, so the attack notebooks run offline:
+
+```sh
+pip install -r requirements.txt
+jupyter notebook src/py/attack_on_CW_traces.ipynb
+```
+
+Capturing new traces (`capture.py`, `external_capture.py`) needs the boards.
+
+## Files
+
+### src/py/capture.py
 
 This Python script provides functions to capture and store traces using the CW305 target and the CW1173 capture board. The FPGA on the CW305 is not programmed with a bitstream through this script, and must be programmed beforehand.
 
@@ -18,7 +50,7 @@ The dataclass `TraceExt` contains the captured traces through the fields:
 
 The function `capture_trace` is the brain of the module, controlling the capture process. It uses the `DutIOPattern` implementation to provide inputs to the DUT, triggers the DUT, retrieves and optionally checks the results. Finally, it returns a single trace as a `TraceExt` object.
 
-## src/py/lock_fpga.py
+### src/py/lock_fpga.py
 
 This Python script provides a simple mechanism for managing access to an FPGA device in a multi-user environment. It uses a lock file in `/tmp/fpga_lock.json` to indicate that the FPGA is currently in use. The lock includes the username of the person who created it, the time it was created, and an estimated end time (in hours).
 
@@ -26,14 +58,14 @@ The estimated time is not enforced or automatically checked — it exists purely
 
 **Important:** The lock is purely advisory and does not technically prohibit users from reprogramming or using the FPGA. **Users must always check the lock file before interacting with the FPGA to avoid interrupting someone else’s work.** It is the responsibility of the users to lock and unlock the FPGA appropriately.
 
-### Usage
+#### Usage
 | Command                         | Description                                                                 |
 |---------------------------------|-----------------------------------------------------------------------------|
 | `python fpga_lock.py check`     | Displays the current lock status, including the user, creation time, and estimated end time. |
 | `python fpga_lock.py lock <hours>` | Locks the FPGA for the specified number of hours. Prompts to overwrite if a lock from the same user already exists. |
 | `python fpga_lock.py unlock`    | Removes the lock file and unlocks the FPGA. Requires confirmation if the lock was created by another user. |
 
-### Lock Handling Guidelines
+#### Lock Handling Guidelines
 
 If you find that the FPGA is locked by another user and you need access:
 
@@ -46,7 +78,7 @@ This lightweight system relies on mutual trust and consideration between users.
 
 
 
-## `src/py/attack_on_precaptured_traces.ipynb`
+### `src/py/attack_on_precaptured_traces.ipynb`
 
 This notebook analyzes **pre-existing ChipWhisperer traces** (no new capture is performed). It loads previously saved `.npy` arrays—typically plaintexts, ciphertexts, key(s), and traces—and runs a basic side‑channel analysis workflow on them. Use this to perform the analysis pipeline offline without connecting hardware.
 
@@ -68,7 +100,7 @@ This notebook analyzes **pre-existing ChipWhisperer traces** (no new capture is 
 
 ---
 
-## `src/py/attack_on_external_scope_traces.ipynb`
+### `src/py/attack_on_external_scope_traces.ipynb`
 
 This notebook performs **side‑channel analysis on traces recorded with an external oscilloscope** (Rigol MSO series). It emphasizes **trace quality assessment** and a **CPA** path.
 
@@ -89,7 +121,7 @@ This notebook performs **side‑channel analysis on traces recorded with an exte
 
 ---
 
-## `src/py/attack_on_CW_traces.ipynb`
+### `src/py/attack_on_CW_traces.ipynb`
 
 This notebook uses the **ChipWhisperer analysis stack** to process a local trace set and run **CPA**. It mirrors the external‑scope flow but relies on ChipWhisperer’s analyzer utilities.
 
@@ -97,7 +129,7 @@ This notebook uses the **ChipWhisperer analysis stack** to process a local trace
 - `compute_and_plot_nsr(...)`: same role—calculates NSR across aligned traces and plots the result to gauge quality/leakage.
 
 **Typical input**
-- `data/traces_mso5074_1.npz` (or a similar `.npz` you produced earlier).
+- `data/traces_1.npz` (ChipWhisperer capture, with the project file `data/traces_1/CW_305.cwp`).
 
 **What it does**
 - Initializes a CW‑style analyzer context for local datasets.  
@@ -110,7 +142,7 @@ This notebook uses the **ChipWhisperer analysis stack** to process a local trace
 
 ---
 
-## `src/py/analysis.ipynb`
+### `src/py/analysis.ipynb`
 
 This notebook hosts the **core analysis classes** reusable across experiments. It provides high‑level APIs for **SNR/NSR calculation, leakage window detection, CPA/DPA attacks, plotting**, and (for AES) **key schedule helpers**.
 
